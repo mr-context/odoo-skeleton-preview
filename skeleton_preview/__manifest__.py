@@ -1,6 +1,6 @@
 {
     "name": "Skeleton Preview",
-    "version": "19.0.1.1.0",
+    "version": "20.0.1.1.0",
     "summary": "Shows the shape of the next screen while Odoo is loading it",
     "category": "Tools",
     "author": "Messaoudi Raouf",
