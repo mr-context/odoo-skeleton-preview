@@ -117,6 +117,7 @@ $skp-shine: rgba($o-view-background-color, .55);
     box-sizing: border-box;
     &.o_skp_line { border-radius: 4px; }
     &.o_skp_circle { border-radius: 50%; }
+    &.o_skp_text { color: rgba($body-color, .7); white-space: nowrap; text-align: center; }
     &.o_skp_outline { border: 1px solid $skp-line; }
     &.o_skp_surface { background-color: $o-view-background-color; }
     &.o_skp_base { background-color: $o-webclient-background-color; }
@@ -129,24 +130,6 @@ $skp-shine: rgba($o-view-background-color, .55);
 // Enterprise: the home menu has its own wallpaper.
 .o_skp_boot.o_home_menu_background {
     .o_skp_boot_navbar, .o_skp_boot_page { background: none; }
-}
-
-.o_skp_boot_row {
-    display: flex;
-    align-items: center;
-    gap: 4%;
-    height: 38px;
-    padding: 0 16px;
-    border-bottom: 1px solid rgba($body-color, .04);
-
-    span {
-        width: 16%;
-        &:nth-child(1) { width: 14px; height: 14px; }
-        &:nth-child(3) { width: 22%; }
-        &:nth-child(5) { width: 10%; }
-    }
-    &:nth-child(3n) span:nth-child(2) { width: 12%; }
-    &:nth-child(4n) span:nth-child(3) { width: 17%; }
 }
 
 // ------------------------------------------ Refresh of the displayed data

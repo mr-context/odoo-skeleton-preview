@@ -1,16 +1,19 @@
 /** @odoo-module **/
 
+import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { session } from "@web/session";
+import { drawView } from "./core/blueprint";
 import { Capture } from "./core/capture";
-import { mirror } from "./core/layout";
+import { mirror, toLayout } from "./core/layout";
 import { Stage } from "./core/render";
 import { PreviewSession } from "./core/session";
 import { LayoutStore } from "./core/store";
-import { genericLayout } from "./core/templates";
+import { drawFrame } from "./core/templates";
 import { MenuAnticipation } from "./menu_anticipation";
 import { RefreshIndicator } from "./refresh_indicator";
 import { StartupIndex } from "./startup_index";
+import { ViewDescriptions } from "./view_descriptions";
 
 /** The previous view is still displayed: leave fast navigations alone. */
 const SHOW_DELAY = 180;
@@ -87,7 +90,12 @@ function describe({ Component, componentProps: props = {} }) {
         } else {
             parts.push(Object.keys(props.context || {}).sort().join());
         }
-        return { type: props.type, id: parts.join("/") };
+        return {
+            type: props.type,
+            id: parts.join("/"),
+            model: props.resModel,
+            grouped: Boolean(props.groupBy?.length),
+        };
     }
     const tag = props.action?.tag || props.actionId || Component.Component?.name || "";
     return { type: "client", id: `client/${tag}` };
@@ -105,6 +113,7 @@ function start(env) {
     const storageName = `skeleton_preview.${session.db || ""}`;
     const store = new LayoutStore(storage, storageName);
     const startup = new StartupIndex(storage, `${storageName}.startup`);
+    const descriptions = new ViewDescriptions(storage, `${storageName}.views`);
     const host = document.createElement("div");
     host.className = "o_skp_host";
     document.body.appendChild(host);
@@ -123,6 +132,50 @@ function start(env) {
         return `${id}@${step}`;
     };
 
+    const context = document.createElement("canvas").getContext("2d");
+    const measure = (text, size, bold) => {
+        context.font = `${bold ? 500 : 400} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+        return context.measureText(text).width;
+    };
+
+    /**
+     * Name of the action being opened. Its description precedes its views, and
+     * is remembered as Odoo does not ask for it twice.
+     */
+    const titles = new Map();
+    let lastAction = null;
+
+    /** The screen as announced by the description of its view. */
+    function draw(target, root, { width, height }) {
+        const spec = descriptions.get(target);
+        const screen = {
+            width,
+            height,
+            measure,
+            title: titles.get(target.id),
+            create: _t("New").toString(),
+            grouped: target.grouped,
+        };
+        target.source = spec ? "description" : "frame";
+        const boxes = spec ? drawView(spec, screen) : drawFrame(target.type, screen);
+        const layout = toLayout(boxes, width);
+        return getComputedStyle(root).direction === "rtl" ? mirror(layout) : layout;
+    }
+
+    const isFading = ({ source, type }) =>
+        source === "description" && (type === "list" || type === "kanban");
+
+    /** The description of the view has just arrived: no need to guess anymore. */
+    function onViews(params, result) {
+        const target = preview.target;
+        descriptions.learn(params, result, target);
+        if (target?.source === "frame" && target.model === params.model) {
+            const root = getRoot();
+            const layout = draw(target, root, root.getBoundingClientRect());
+            stage.redraw(layout, isFading(target));
+        }
+    }
+
     function show(target) {
         if (target.id === HOME_MENU) {
             return () => {};
@@ -132,18 +185,14 @@ function start(env) {
         if (!area?.width || !area.height) {
             return () => {};
         }
-        const known = store.get(getKey(target.id, area));
-        let layout = known;
-        if (!layout) {
-            layout = genericLayout(target.type, area.width, area.height);
-            if (getComputedStyle(root).direction === "rtl") {
-                layout = mirror(layout);
-            }
-        }
-        target.source = known ? "silhouette" : "generic";
         const t0 = performance.now();
+        const known = store.get(getKey(target.id, area));
+        const layout = known || draw(target, root, area);
+        if (known) {
+            target.source = "silhouette";
+        }
         // Takes over from the startup preview without any transition.
-        const hide = stage.show(layout, area, Boolean(boot?.isConnected));
+        const hide = stage.show(layout, area, Boolean(boot?.isConnected), isFading(target));
         if (waiting) {
             stage.confine(waiting.zone);
         }
@@ -218,6 +267,8 @@ function start(env) {
         });
     }
 
+    const hasTitle = ({ model, type }) => Boolean(model) && type !== "form";
+
     /** Set while a screen that has never been measured is displayed. */
     let learnBeforeLeaving = null;
 
@@ -266,7 +317,7 @@ function start(env) {
                     return;
                 }
                 key = getKey(target.id, root.getBoundingClientRect());
-                job = new Capture(root, getPalette());
+                job = new Capture(root, getPalette(), hasTitle(target));
             }
             const done = job.run(() => performance.now() - t0 < CAPTURE_SLICE);
             target.captureSlices = target.captureSlices || [];
@@ -301,7 +352,7 @@ function start(env) {
             return;
         }
         const t0 = performance.now();
-        const job = new Capture(root, getPalette());
+        const job = new Capture(root, getPalette(), hasTitle(target));
         if (job.run(() => performance.now() - t0 < LEAVING_BUDGET)) {
             save(target, getKey(target.id, root.getBoundingClientRect()), job);
         }
@@ -349,6 +400,10 @@ function start(env) {
             return;
         }
         const target = { ...describe(info), blank };
+        if (lastAction && lastAction.res_model === target.model && hasTitle(target)) {
+            titles.set(target.id, lastAction.name);
+        }
+        lastAction = null;
         // Nothing is left on screen: waiting would only show a white page.
         const delay = blank || boot?.isConnected ? 0 : SHOW_DELAY;
         blank = false;
@@ -414,7 +469,12 @@ function start(env) {
                 }, 200);
             }
         }
-        const { error, settings } = detail;
+        const { error, settings, data, result } = detail;
+        if (result && data?.params?.method === "get_views") {
+            onViews(data.params, result);
+        } else if (result?.res_model && result.type === "ir.actions.act_window") {
+            lastAction = { res_model: result.res_model, name: result.display_name || result.name };
+        }
         if (error && !settings?.silent && error.name !== "ConnectionAbortedError") {
             preview.cancel();
         }

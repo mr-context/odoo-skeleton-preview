@@ -8,8 +8,10 @@ l'utiliser et le modifier**.
 
 ![Vue kanban : aperçu à gauche, vraie page à droite](docs/images/kanban.png)
 
-- Fonctionne avec toutes les vues et tous les modules, sans réglage : il apprend
-  la forme de chaque écran à la première visite.
+- Annonce le vrai écran dès la première visite : titre, colonnes, cartes, champs et
+  onglets sont lus dans la description de la vue, seules les valeurs sont en gris.
+- Fonctionne avec toutes les vues et tous les modules, sans réglage : dès la
+  deuxième visite, l'aperçu reprend la forme et les couleurs exactes de l'écran.
 - Purement cosmétique : dépend seulement de `web`, ne modifie rien, n'envoie rien.
 - Charge l'action d'un menu dès son survol, pour l'ouvrir plus vite.
 - Gère les langues de droite à gauche, le mobile et `prefers-reduced-motion`.

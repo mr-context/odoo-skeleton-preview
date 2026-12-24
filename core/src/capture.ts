@@ -9,6 +9,7 @@ import {
     toLayout,
     vividColor,
     MAX_BLOCKS,
+    MAX_LABEL,
     type Box,
     type Layout,
     type Palette,
@@ -20,6 +21,12 @@ const MAX_ELEMENTS = 4000;
 const MEDIA = "img,svg,canvas,video,iframe,picture";
 const ICONS = "i.fa,i.oi,span.fa,span.oi";
 const CHIPS = "button,.btn,.badge,.o_tag";
+/** Parts of the interface, as opposed to the data of the user. */
+const LABELS =
+    ".o_list_table thead th,.o_form_label,.o_notebook .nav-link,.o_horizontal_separator," +
+    ".o_control_panel_main_buttons button";
+/** Name of the screen; on a form, this would be the name of the record. */
+const TITLE = ".o_control_panel .o_breadcrumb .active,.o_control_panel .o_last_breadcrumb_item";
 const IGNORED = "script,style,template,noscript,.o_skp_layer";
 
 interface Clip {
@@ -70,7 +77,11 @@ export class Capture {
     private stack: Step[] = [];
     private visited = 0;
 
-    constructor(root: HTMLElement, private palette: Palette) {
+    constructor(
+        root: HTMLElement,
+        private palette: Palette,
+        private hasTitle = false
+    ) {
         this.origin = root.getBoundingClientRect();
         if (this.origin.width >= 1 && this.origin.height >= 1) {
             this.stack.push({ node: root, clip: this.origin, background: palette.base });
@@ -109,9 +120,44 @@ export class Capture {
     private visitText(node: Node, clip: Clip): void {
         this.range.selectNodeContents(node);
         const rects = this.range.getClientRects();
+        if (rects.length === 1 && this.visitLabel(node, rects[0]!, clip)) {
+            return;
+        }
         for (let i = 0; i < Math.min(rects.length, 12); i++) {
             this.push(Kind.Line, rects[i]!, clip);
         }
+    }
+
+    /** Keeps the words of the interface itself: they do not depend on the data. */
+    private visitLabel(node: Node, rect: DOMRect, clip: Clip): boolean {
+        const el = node.parentElement;
+        const isVisible =
+            rect.left >= clip.left - 1 &&
+            rect.right <= clip.right + 1 &&
+            rect.top >= clip.top &&
+            rect.bottom <= clip.bottom;
+        if (!el || !isVisible || !(el.closest(LABELS) || (this.hasTitle && el.closest(TITLE)))) {
+            return false;
+        }
+        const style = getComputedStyle(el);
+        let text = (node.nodeValue ?? "").trim().replace(/\s+/g, " ");
+        if (text.length > MAX_LABEL) {
+            return false;
+        }
+        if (style.textTransform === "uppercase") {
+            text = text.toUpperCase();
+        }
+        this.boxes.push({
+            kind: Kind.Text,
+            x: rect.left - this.origin.left,
+            y: rect.top - this.origin.top,
+            w: rect.width,
+            h: rect.height,
+            r: parseFloat(style.fontSize) || 14,
+            bold: Number(style.fontWeight) >= 500,
+            text,
+        });
+        return true;
     }
 
     private visit({ node, clip, background }: Step): void {
@@ -185,6 +231,12 @@ export class Capture {
                 const text = vividColor(style.color);
                 const chip = isDim(color) ? (text ?? own) : own;
                 this.push(Kind.Rect, rect, clip, radius, chip);
+                for (const child of el.matches(LABELS) ? el.childNodes : []) {
+                    if (child.nodeType === Node.TEXT_NODE && child.nodeValue?.trim()) {
+                        this.range.selectNodeContents(child);
+                        this.visitLabel(child, this.range.getBoundingClientRect(), clip);
+                    }
+                }
                 return;
             }
             if (rect.width >= 3 && rect.height >= 4 && rect.height < 16) {

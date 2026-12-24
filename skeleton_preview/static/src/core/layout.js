@@ -14,9 +14,13 @@ export const Kind = {
     Base: 6,
     /** Main colour of the host. Only used by the generic templates. */
     Accent: 7,
+    /** A label of the interface, never a value. The radius holds its font size. */
+    Text: 8,
 };
 export const X_SCALE = 10000;
 export const MAX_BLOCKS = 480;
+export const BOLD = 100;
+export const MAX_LABEL = 60;
 function parseColor(css) {
     const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(css);
     return match && [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4] ?? 1)];
@@ -87,6 +91,10 @@ export function toLayout(boxes, width) {
         const x = Math.round(b.x * scale);
         const w = Math.round(b.w * scale);
         const [y, h, r] = [Math.round(b.y), Math.round(b.h), Math.round(b.r ?? 0)];
+        if (b.kind === Kind.Text) {
+            const label = (b.text ?? "").slice(0, MAX_LABEL);
+            return [b.kind, x, y, w, h, r + (b.bold ? BOLD : 0), label];
+        }
         return b.color === undefined
             ? [b.kind, x, y, w, h, r]
             : [b.kind, x, y, w, h, r, b.color];
