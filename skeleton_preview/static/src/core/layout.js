@@ -12,17 +12,49 @@ export const Kind = {
     Tint: 5,
     /** Page background, when it shows again inside a panel. */
     Base: 6,
+    /** Main colour of the host. Only used by the generic templates. */
+    Accent: 7,
 };
 export const X_SCALE = 10000;
 export const MAX_BLOCKS = 480;
-/** Returns a colour worth remembering, or undefined for greys and see-through ones. */
-export function vividColor(css) {
+function parseColor(css) {
     const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(css);
-    if (!match || Number(match[4] ?? 1) < 0.5) {
+    return match && [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4] ?? 1)];
+}
+/** The colour really seen when `css` is painted over `under`. */
+export function blend(css, under) {
+    const top = parseColor(css);
+    const bottom = parseColor(under);
+    if (!top || !bottom || top[3] >= 1) {
+        return css;
+    }
+    const mix = (i) => Math.round(top[i] * top[3] + bottom[i] * (1 - top[3]));
+    return `rgb(${mix(0)}, ${mix(1)}, ${mix(2)})`;
+}
+/** Too dark to be recognised once faded. */
+export function isDim(css) {
+    const color = parseColor(css);
+    return !!color && Math.max(color[0], color[1], color[2]) < 110;
+}
+/** Whether a computed `box-shadow` draws anything. */
+export function hasShadow(css) {
+    for (const [, color, lengths] of css.matchAll(/(rgba?\([^)]*\))([^,]*)/g)) {
+        if (parseColor(color)?.[3] !== 0 && /[1-9]/.test(lengths)) {
+            return true;
+        }
+    }
+    return false;
+}
+/** Returns a colour worth remembering, or undefined for greys and see-through ones. */
+export function vividColor(css, threshold = 24) {
+    const color = parseColor(css);
+    if (!color || color[3] < 0.5) {
         return undefined;
     }
-    const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])];
-    return Math.max(r, g, b) - Math.min(r, g, b) < 24 ? undefined : (r << 16) | (g << 8) | b;
+    const [r, g, b] = color;
+    return Math.max(r, g, b) - Math.min(r, g, b) < threshold
+        ? undefined
+        : (r << 16) | (g << 8) | b;
 }
 /** Joins text fragments that sit next to each other on the same line. */
 export function mergeLines(boxes, maxGap = 8) {

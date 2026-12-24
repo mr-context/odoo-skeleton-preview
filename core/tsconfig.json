@@ -8,7 +8,7 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUncheckedIndexedAccess": true,
-    "outDir": "../addons/skeleton_preview/static/src/core"
+    "outDir": "../skeleton_preview/static/src/core"
   },
   "include": ["src"]
 }

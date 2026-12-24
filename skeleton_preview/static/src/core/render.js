@@ -4,7 +4,7 @@ import { Kind, X_SCALE } from "./layout";
 const LINE_FILL = 0.55;
 /**
  * Colours come from the host page, through the custom properties
- * --skp-surface, --skp-base and --skp-text.
+ * --skp-surface, --skp-base, --skp-text and --skp-accent.
  */
 const STYLE = `
 .o_skp_layer {
@@ -34,7 +34,9 @@ svg { display: block; fill: var(--skp-text); }
 .k${Kind.Line}, .k${Kind.Rect}, .k${Kind.Circle} { fill-opacity: .11; }
 .k${Kind.Tint} { fill-opacity: .035; }
 .k${Kind.Outline} { fill: none; stroke: var(--skp-text); stroke-opacity: .1; }
-.vivid { fill-opacity: .32; }
+.vivid { fill-opacity: .45; }
+.zone { fill-opacity: .75; }
+.k${Kind.Accent} { fill: var(--skp-accent); fill-opacity: .4; }
 @keyframes appear { from { opacity: 0; } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -71,7 +73,7 @@ export function toSvg(layout, width, height) {
         }
         const attributes = color === undefined
             ? `class="k${kind}"`
-            : `class="vivid" fill="#${color.toString(16).padStart(6, "0")}"`;
+            : `class="${kind === Kind.Tint ? "zone" : "vivid"}" fill="#${color.toString(16).padStart(6, "0")}"`;
         // Zones may be nested: in one path, the inner one would disappear.
         if (attributes !== current || kind === Kind.Tint) {
             flush();
@@ -101,6 +103,7 @@ export function toSvg(layout, width, height) {
  */
 export class Stage {
     root;
+    current = null;
     constructor(host) {
         this.root = host.attachShadow({ mode: "open" });
         const style = document.createElement("style");
@@ -116,7 +119,11 @@ export class Stage {
                 `width:${area.width}px;height:${area.height}px`;
         layer.innerHTML = toSvg(layout, area.width, area.height);
         this.root.appendChild(layer);
+        this.current = { layer, area };
         return (animate) => {
+            if (this.current?.layer === layer) {
+                this.current = null;
+            }
             if (animate) {
                 layer.classList.add("leaving");
                 setTimeout(() => layer.remove(), 200);
@@ -125,6 +132,18 @@ export class Stage {
                 layer.remove();
             }
         };
+    }
+    /** Keeps the preview over `zone` only; the rest of the page can be used. */
+    confine(zone) {
+        if (!this.current) {
+            return;
+        }
+        const { layer, area } = this.current;
+        const top = zone.top - area.top;
+        const left = zone.left - area.left;
+        const right = area.width - left - zone.width;
+        const bottom = area.height - top - zone.height;
+        layer.style.clipPath = `inset(${f(top)}px ${f(right)}px ${f(bottom)}px ${f(left)}px)`;
     }
     /** Colours of the page, in the format used by computed styles. */
     readPalette() {

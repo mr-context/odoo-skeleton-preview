@@ -6,6 +6,9 @@ const line = (x, y, w, h = 18) => ({ kind: Kind.Line, x, y, w, h });
 const rect = (x, y, w, h, r = 4) => ({
     kind: Kind.Rect, x, y, w, h, r,
 });
+const accent = (x, y, w, h, r = 4) => ({
+    kind: Kind.Accent, x, y, w, h, r,
+});
 const surface = (x, y, w, h, r = 0) => ({
     kind: Kind.Surface, x, y, w, h, r,
 });
@@ -14,7 +17,7 @@ const vary = (i, min = 0.45, max = 0.9) => min + (((i * 7919 + 13) % 97) / 97) *
 function header(w) {
     const boxes = [
         surface(0, 0, w, HEADER),
-        rect(PAD, 14, 64, 32),
+        accent(PAD, 14, 64, 32),
         line(PAD + 80, 21, Math.min(140, w * 0.3)),
     ];
     if (w > 760) {
@@ -42,7 +45,7 @@ function card(x, y, w, i) {
         { kind: Kind.Outline, x, y, w, h: 108, r: 4 },
         line(x + 12, y + 12, (w - 24) * vary(i, 0.5, 0.85)),
         line(x + 12, y + 38, (w - 24) * vary(i + 5, 0.35, 0.65), 16),
-        rect(x + 12, y + 76, 52, 18, 9),
+        accent(x + 12, y + 76, 52, 18, 9),
         { kind: Kind.Circle, x: x + w - 34, y: y + 74, w: 22, h: 22 },
     ];
 }
@@ -95,7 +98,7 @@ const calendar = (w, h) => {
         const x = gutter + d * colW;
         boxes.push(line(x + colW * 0.3, top, colW * 0.4));
         boxes.push({ kind: Kind.Outline, x, y: top + 32, w: colW, h: h - top });
-        boxes.push(rect(x + 4, top + 60 + vary(d, 0, 1) * (h * 0.45), colW - 8, 54 + (d % 3) * 26));
+        boxes.push(accent(x + 4, top + 60 + vary(d, 0, 1) * (h * 0.45), colW - 8, 54 + (d % 3) * 26));
     }
     for (let y = top + 52; y < h; y += 52) {
         boxes.push(line(10, y, 34, 16));
@@ -117,7 +120,7 @@ const graph = (w, h) => {
     }
     for (let i = 0; i < bars; i++) {
         const barH = (bottom - top) * vary(i, 0.2, 0.95);
-        boxes.push(rect(80 + i * step, bottom - barH, step * 0.62, barH));
+        boxes.push(accent(80 + i * step, bottom - barH, step * 0.62, barH));
         boxes.push(line(80 + i * step, bottom + 14, step * 0.6, 16));
     }
     return boxes;

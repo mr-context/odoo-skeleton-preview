@@ -15,12 +15,15 @@ import { StartupIndex } from "./startup_index";
 /** The previous view is still displayed: leave fast navigations alone. */
 const SHOW_DELAY = 180;
 const MAX_DURATION = 15000;
-/** Let the view settle (images, async widgets) before measuring it. */
-const CAPTURE_DELAY = 500;
+/** Without any request during that time, the screen is considered stable. */
+const CAPTURE_DELAYS = [120, 700];
 const MAX_CAPTURE_ATTEMPTS = 20;
 const CAPTURE_SLICE = 6;
+const LEAVING_BUDGET = 40;
 /** Startup preview: how long to wait for a first action once Odoo is ready. */
 const BOOT_GRACE = 4000;
+/** Enterprise: opens at once and has a wallpaper, a preview would only flash. */
+const HOME_MENU = "client/menu";
 const DISABLED_KEY = "skeleton_preview.disabled";
 
 function getStorage() {
@@ -45,8 +48,31 @@ function guarded(fn) {
     };
 }
 
+/** The part of a view's content where nothing is displayed, null if it is filled. */
+function getEmptyZone(content) {
+    let { left, top, right, bottom } = content.getBoundingClientRect();
+    for (const child of content.children) {
+        const rect = child.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+            continue;
+        }
+        if (!child.matches(".o_search_panel, .o_search_panel_sidebar")) {
+            return null;
+        }
+        if (rect.width >= right - left) {
+            top = rect.bottom;
+        } else if (rect.left <= left) {
+            left = rect.right;
+        } else {
+            right = rect.left;
+        }
+    }
+    const zone = { left, top, width: right - left, height: bottom - top };
+    return zone.width > 0 && zone.height > 0 ? zone : null;
+}
+
 const whenIdle = (fn) =>
-    window.requestIdleCallback ? window.requestIdleCallback(fn) : setTimeout(fn, 50);
+    window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 300 }) : setTimeout(fn, 50);
 
 /**
  * Identifies a screen, from what the action manager is about to display. The
@@ -98,6 +124,9 @@ function start(env) {
     };
 
     function show(target) {
+        if (target.id === HOME_MENU) {
+            return () => {};
+        }
         const root = getRoot();
         const area = root?.getBoundingClientRect();
         if (!area?.width || !area.height) {
@@ -115,9 +144,48 @@ function start(env) {
         const t0 = performance.now();
         // Takes over from the startup preview without any transition.
         const hide = stage.show(layout, area, Boolean(boot?.isConnected));
+        if (waiting) {
+            stage.confine(waiting.zone);
+        }
         target.renderTime = performance.now() - t0;
         removeBoot();
         return hide;
+    }
+
+    /**
+     * The view is on screen, but Odoo has not received its data yet: only the
+     * header is there. The preview stays over the empty part until it is filled.
+     */
+    let waiting = null;
+
+    function stopWaiting() {
+        waiting?.observer.disconnect();
+        waiting = null;
+    }
+
+    function waitForContent(target) {
+        const root = getRoot();
+        const getZone = () => {
+            const content = root?.querySelector(".o_content");
+            return content ? getEmptyZone(content) : null;
+        };
+        const zone = target && pendingRpcs.size ? getZone() : null;
+        if (!zone) {
+            return false;
+        }
+        const observer = new MutationObserver(
+            guarded(() => {
+                if (preview.target !== target) {
+                    stopWaiting();
+                } else if (!getZone()) {
+                    onDisplayed();
+                }
+            })
+        );
+        waiting = { target, zone, observer };
+        observer.observe(root, { childList: true, subtree: true });
+        stage.confine(zone);
+        return true;
     }
 
     const preview = new PreviewSession({
@@ -142,33 +210,61 @@ function start(env) {
         const { width, height } = navbar.getBoundingClientRect();
         const job = new Capture(navbar, getPalette());
         job.run(() => true);
-        startup.remember(key, { width, navHeight: height, nav: job.getLayout() });
+        startup.remember(key, {
+            width,
+            navHeight: height,
+            nav: job.getLayout(),
+            home: document.body.classList.contains("o_home_menu_background"),
+        });
     }
 
-    /** Remembers the shape of the current screen, a few milliseconds at a time. */
+    /** Set while a screen that has never been measured is displayed. */
+    let learnBeforeLeaving = null;
+
+    function save(target, key, job) {
+        const layout = job.getLayout();
+        if (layout.length) {
+            store.set(key, layout);
+            rememberStartup(key);
+            learnBeforeLeaving = null;
+            target.captured = true;
+        }
+    }
+
+    /**
+     * Remembers the shape of the current screen, a few milliseconds at a time:
+     * a first time as soon as possible, because the user may leave quickly, then
+     * again once everything has settled (images, async widgets).
+     */
     function scheduleCapture(target) {
+        const delays = [...CAPTURE_DELAYS];
+        let delay = delays.shift();
         let job = null;
         let key = "";
         let attempts = 0;
+        const later = () => {
+            captureTimer = setTimeout(() => whenIdle(step), delay);
+        };
         const step = guarded(() => {
             const root = getRoot();
             if (
                 !root ||
                 target !== current ||
+                preview.active ||
                 document.hidden ||
                 document.body.classList.contains("modal-open")
             ) {
                 return; // interrupted: a partial shape is worse than none
             }
             const t0 = performance.now();
-            if (!job && (pendingRpcs.size || t0 - lastResponse < CAPTURE_DELAY)) {
-                // Still filling up (kanban columns, charts...).
-                if (++attempts < MAX_CAPTURE_ATTEMPTS) {
-                    captureTimer = setTimeout(() => whenIdle(step), CAPTURE_DELAY);
-                }
-                return;
-            }
             if (!job) {
+                if (pendingRpcs.size || t0 - lastResponse < delay) {
+                    // Still filling up (kanban columns, charts...).
+                    if (++attempts < MAX_CAPTURE_ATTEMPTS) {
+                        later();
+                    }
+                    return;
+                }
                 key = getKey(target.id, root.getBoundingClientRect());
                 job = new Capture(root, getPalette());
             }
@@ -179,15 +275,38 @@ function start(env) {
                 whenIdle(step);
                 return;
             }
-            const layout = job.getLayout();
-            if (layout.length) {
-                store.set(key, layout);
-                rememberStartup(key);
+            save(target, key, job);
+            job = null;
+            if (delays.length) {
+                delay = delays.shift();
+                later();
             }
         });
         clearTimeout(captureTimer);
-        captureTimer = setTimeout(() => whenIdle(step), CAPTURE_DELAY);
+        const root = getRoot();
+        const known = root && store.get(getKey(target.id, root.getBoundingClientRect()));
+        learnBeforeLeaving = known ? null : target;
+        later();
     }
+
+    /**
+     * Last chance to measure a new screen: its elements are still there when the
+     * next navigation is announced. Done in one go, but once per screen at most.
+     */
+    const learnNow = guarded(() => {
+        const target = learnBeforeLeaving;
+        learnBeforeLeaving = null;
+        const root = getRoot();
+        if (!target || !root || pendingRpcs.size) {
+            return;
+        }
+        const t0 = performance.now();
+        const job = new Capture(root, getPalette());
+        if (job.run(() => performance.now() - t0 < LEAVING_BUDGET)) {
+            save(target, getKey(target.id, root.getBoundingClientRect()), job);
+        }
+        target.leavingTime = performance.now() - t0;
+    });
 
     let current = null;
 
@@ -215,7 +334,9 @@ function start(env) {
 
     const onUpdate = guarded(({ detail: info }) => {
         clearTimeout(captureTimer);
+        stopWaiting();
         refresh.reset();
+        learnNow();
         if (!info?.Component) {
             preview.cancel();
             removeBoot();
@@ -248,6 +369,13 @@ function start(env) {
             return;
         }
         removeBoot();
+        if (!waitForContent(preview.target)) {
+            onDisplayed();
+        }
+    });
+
+    const onDisplayed = guarded(() => {
+        stopWaiting();
         const outcome = preview.finish();
         if (outcome) {
             const { target, duration, shown } = outcome;
@@ -276,6 +404,15 @@ function start(env) {
         anticipation.onResponse(detail);
         if (pendingRpcs.delete(detail.data?.id)) {
             lastResponse = performance.now();
+            if (waiting && !pendingRpcs.size) {
+                // Everything has arrived: the screen may really be empty.
+                const { target } = waiting;
+                setTimeout(() => {
+                    if (waiting?.target === target && !pendingRpcs.size) {
+                        onDisplayed();
+                    }
+                }, 200);
+            }
         }
         const { error, settings } = detail;
         if (error && !settings?.silent && error.name !== "ConnectionAbortedError") {

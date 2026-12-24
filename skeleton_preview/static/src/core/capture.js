@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Kind, mergeLines, toLayout, vividColor, MAX_BLOCKS, } from "./layout";
+import { Kind, blend, hasShadow, isDim, mergeLines, toLayout, vividColor, MAX_BLOCKS, } from "./layout";
 /** Only what fits on a screen matters, even on huge pages. */
 const MAX_ELEMENTS = 4000;
 const MEDIA = "img,svg,canvas,video,iframe,picture";
@@ -19,6 +19,8 @@ function isTransparent(color) {
 }
 /** Above this area (px²), a picture or a chart is drawn as a light zone. */
 const LARGE_MEDIA = 60000;
+/** Zones (cards, calendar events...) are often pastel, yet clearly visible. */
+const ZONE_THRESHOLD = 9;
 /**
  * Measures what is on screen in `root` and produces its silhouette.
  *
@@ -133,31 +135,39 @@ export class Capture {
                 }
                 return;
             }
-            const painted = !isTransparent(style.backgroundColor) && style.backgroundColor !== background;
+            const color = blend(style.backgroundColor, background);
+            const painted = !isTransparent(color) && color !== background;
             if (painted && el.matches(CHIPS)) {
-                this.push(Kind.Rect, rect, clip, radius, vividColor(style.backgroundColor));
+                // Dark themes use very dim chips: their text tells the colour better.
+                const own = vividColor(color);
+                const text = vividColor(style.color);
+                const chip = isDim(color) ? (text ?? own) : own;
+                this.push(Kind.Rect, rect, clip, radius, chip);
                 return;
             }
-            if (painted && rect.width >= 24 && rect.height >= 4 && rect.height < 16) {
-                // Progress bar, gauge...
-                this.push(Kind.Rect, rect, clip, radius, vividColor(style.backgroundColor));
-                return;
+            if (rect.width >= 3 && rect.height >= 4 && rect.height < 16) {
+                // Progress bar, gauge... and the coloured parts it is made of.
+                const part = vividColor(color);
+                if (painted && (rect.width >= 24 || part !== undefined)) {
+                    this.push(Kind.Rect, rect, clip, radius, part);
+                    background = color;
+                }
             }
             const big = rect.width >= 24 && rect.height >= 16;
             if (big && painted) {
-                background = style.backgroundColor;
+                background = color;
                 const { surface, base } = this.palette;
                 const kind = background === surface
                     ? Kind.Surface
                     : background === base
                         ? Kind.Base
                         : Kind.Tint;
-                const color = kind === Kind.Tint ? vividColor(background) : undefined;
-                this.push(kind, rect, clip, radius, color);
+                const tint = kind === Kind.Tint ? vividColor(background, ZONE_THRESHOLD) : undefined;
+                this.push(kind, rect, clip, radius, tint);
             }
             if (big &&
                 !el.matches("td,th") &&
-                (style.boxShadow !== "none" ||
+                (hasShadow(style.boxShadow) ||
                     (parseFloat(style.borderTopWidth) > 0 &&
                         parseFloat(style.borderBottomWidth) > 0 &&
                         parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth) >

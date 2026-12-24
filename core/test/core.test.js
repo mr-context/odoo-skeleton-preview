@@ -7,7 +7,7 @@ registerHooks({
     resolve: (spec, ctx, next) =>
         next(spec.startsWith("./") && !spec.endsWith(".js") ? `${spec}.js` : spec, ctx),
 });
-const { mergeLines, mirror, toLayout, vividColor, Kind, MAX_BLOCKS, X_SCALE } = await import("../.test-build/layout.js");
+const { mergeLines, mirror, toLayout, blend, hasShadow, isDim, vividColor, Kind, MAX_BLOCKS, X_SCALE } = await import("../.test-build/layout.js");
 const { genericLayout } = await import("../.test-build/templates.js");
 const { toSvg } = await import("../.test-build/render.js");
 const { LayoutStore } = await import("../.test-build/store.js");
@@ -121,6 +121,18 @@ test("only vivid colours are kept", () => {
     assert.equal(toLayout([box], 10)[0].length, 6);
     assert.equal(toLayout([{ ...box, color: 1 }], 10)[0][6], 1);
     assert.equal(mirror([[2, 0, 0, 10, 5, 0, 7]])[0][6], 7);
+});
+
+test("colours are measured as they are seen", () => {
+    assert.equal(blend("rgba(255, 201, 201, 0.3)", "rgb(255, 255, 255)"), "rgb(255, 239, 239)");
+    assert.equal(blend("rgba(0, 0, 0, 0)", "rgb(1, 2, 3)"), "rgb(1, 2, 3)");
+    assert.equal(blend("rgb(9, 9, 9)", "rgb(1, 2, 3)"), "rgb(9, 9, 9)");
+    assert.equal(isDim("rgb(38, 57, 72)"), true);
+    assert.equal(isDim("rgb(113, 75, 103)"), false);
+    assert.equal(hasShadow("none"), false);
+    assert.equal(hasShadow("rgb(0, 0, 0) 0px 0px 0px 0px"), false);
+    assert.equal(hasShadow("rgba(0, 0, 0, 0) 0px 0px 0px 9999px inset"), false);
+    assert.equal(hasShadow("rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.2) 0px 1px 3px 0px"), true);
 });
 
 test("identical neighbours share one path, painting order is kept", () => {

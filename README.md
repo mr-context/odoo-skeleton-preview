@@ -18,9 +18,11 @@ page. Free and open source: **anyone can install it, use it and modify it**.
 
 | Odoo | Status |
 |---|---|
-| 19.0 Community | Tested |
-| 17.0, 18.0 | Written for, **not tested yet** |
-| Enterprise, dark theme | **Not tested yet** |
+| 19.0 Community and Enterprise | Tested, branch `19.0` |
+| 20.0 Community and Enterprise | Tested, branch `20.0` |
+| 17.0, 18.0 | **Not tested yet** |
+
+The dark theme of Enterprise is supported.
 
 Feedback on the untested versions is welcome in the issues.
 
@@ -29,13 +31,13 @@ Feedback on the untested versions is welcome in the issues.
 1. Get the code:
 
    ```bash
-   git clone https://github.com/mr-context/odoo-skeleton-preview.git
+   git clone -b 19.0 https://github.com/mr-context/odoo-skeleton-preview.git
    ```
 
-2. Add its `addons` folder to `addons_path` in your Odoo configuration:
+2. Add this folder to `addons_path` in your Odoo configuration:
 
    ```ini
-   addons_path = /path/to/odoo/addons,/path/to/odoo-skeleton-preview/addons
+   addons_path = /path/to/odoo/addons,/path/to/odoo-skeleton-preview
    ```
 
 3. Install the module, then restart Odoo:
@@ -55,7 +57,8 @@ There is nothing to build: the compiled files are included.
    shape of the requested page and menu when it is known.
 2. **Navigation**: it listens to the events of the action manager. The preview is
    immediate when changing menus (Odoo empties the screen), and appears after
-   180 ms otherwise.
+   180 ms otherwise. When the header is ready before the data, it stays on the
+   empty part only.
 3. **Learning**: once a screen is stable, its rectangles and vivid colours are
    measured, about 6 ms at a time, and kept in the browser (`localStorage`, 40
    screens). No text and no value is stored.
@@ -73,9 +76,9 @@ A preview is always removed on error, and after 15 seconds at most.
 ## Development
 
 - `core/`: the engine, in TypeScript, independent from Odoo
-- `addons/skeleton_preview/`: the Odoo module
+- `skeleton_preview/`: the Odoo module
 
-`addons/skeleton_preview/static/src/core/*.js` is generated. Edit `core/src/`, then:
+`skeleton_preview/static/src/core/*.js` is generated. Edit `core/src/`, then:
 
 ```bash
 cd core

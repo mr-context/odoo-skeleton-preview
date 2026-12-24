@@ -8,7 +8,7 @@
         <xpath expr="//t[@t-call-assets='web.assets_web'][not(@t-js='false')]" position="attributes">
             <attribute name="defer_load">True</attribute>
         </xpath>
-        <xpath expr="//t[@t-set='body_classname']" position="after">
+        <xpath expr="//t[@t-call='web.layout']" position="inside">
             <div id="o_skp_boot" class="o_skp_boot" aria-hidden="true">
                 <div class="o_skp_boot_navbar">
                     <span/><span/><span/><span/>
@@ -53,7 +53,8 @@
                                         block.style.borderRadius = r + "px";
                                     }
                                     if (color !== undefined) {
-                                        block.style.backgroundColor = "#" + color.toString(16).padStart(6, "0") + "50";
+                                        block.style.opacity = 1;
+                                        block.style.backgroundColor = "#" + color.toString(16).padStart(6, "0") + (k === 5 ? "8c" : "73");
                                     }
                                     el.append(block);
                                 }
@@ -61,6 +62,7 @@
                             };
                             const nav = zone("o_skp_boot_navbar o_skp_known", page.nav);
                             nav.style.flexBasis = page.navHeight + "px";
+                            boot.classList.toggle("o_home_menu_background", Boolean(page.home));
                             boot.replaceChildren(nav, zone("o_skp_boot_page", entry.l));
                         }
                     } catch {

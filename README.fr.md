@@ -18,22 +18,24 @@ l'utiliser et le modifier**.
 
 | Odoo | État |
 |---|---|
-| 19.0 Community | Testé |
-| 17.0, 18.0 | Prévu, **pas encore testé** |
-| Enterprise, thème sombre | **Pas encore testé** |
+| 19.0 Community et Enterprise | Testé, branche `19.0` |
+| 20.0 Community et Enterprise | Testé, branche `20.0` |
+| 17.0, 18.0 | **Pas encore testé** |
+
+Le thème sombre d'Enterprise est pris en charge.
 
 ## Installer
 
 1. Récupérer le code :
 
    ```bash
-   git clone https://github.com/mr-context/odoo-skeleton-preview.git
+   git clone -b 19.0 https://github.com/mr-context/odoo-skeleton-preview.git
    ```
 
-2. Ajouter son dossier `addons` à `addons_path` dans la configuration d'Odoo :
+2. Ajouter ce dossier à `addons_path` dans la configuration d'Odoo :
 
    ```ini
-   addons_path = /chemin/odoo/addons,/chemin/odoo-skeleton-preview/addons
+   addons_path = /chemin/odoo/addons,/chemin/odoo-skeleton-preview
    ```
 
 3. Installer le module, puis redémarrer Odoo :

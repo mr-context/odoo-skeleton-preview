@@ -28,6 +28,7 @@ $skp-shine: rgba($o-view-background-color, .55);
     --skp-surface: #{$o-view-background-color};
     --skp-base: #{$o-webclient-background-color};
     --skp-text: #{$body-color};
+    --skp-accent: #{$primary};
     position: fixed;
     inset: 0;
     // Above the views, below dropdowns and dialogs.
@@ -45,7 +46,7 @@ $skp-shine: rgba($o-view-background-color, .55);
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    background-color: $o-view-background-color;
+    &:not(.o_home_menu_background) { background-color: $o-view-background-color; }
     // Never stuck, even if no script runs.
     animation: o_skp_expire 0s 30s forwards;
 
@@ -73,10 +74,12 @@ $skp-shine: rgba($o-view-background-color, .55);
     flex: 0 0 $o-navbar-height;
     padding: 0 16px;
     background-color: $o-navbar-background;
+    color: $o-navbar-entry-color;
 
     span {
         width: 72px;
-        background-color: rgba(255, 255, 255, .25);
+        background-color: currentColor;
+        opacity: .25;
         &:first-child { width: 20px; height: 20px; }
     }
 }
@@ -92,6 +95,7 @@ $skp-shine: rgba($o-view-background-color, .55);
     span {
         width: 18%;
         height: 14px;
+        &:nth-child(1) { width: 64px; height: 32px; background-color: rgba($primary, .4); }
         &:nth-child(2) { width: 30%; height: 30px; }
     }
 }
@@ -100,7 +104,7 @@ $skp-shine: rgba($o-view-background-color, .55);
 .o_skp_known {
     position: relative;
     .o_skp_block:not(.o_skp_line):not(.o_skp_fill):not(.o_skp_circle) { display: none; }
-    .o_skp_block { background-color: rgba(255, 255, 255, .25); }
+    .o_skp_block { background-color: currentColor; opacity: .25; }
 }
 .o_skp_boot_page {
     position: relative;
@@ -120,6 +124,11 @@ $skp-shine: rgba($o-view-background-color, .55);
 .o_skp_boot_page .o_skp_block {
     &.o_skp_line, &.o_skp_fill, &.o_skp_circle { background-color: $skp-fill; }
     &.o_skp_tint { background-color: rgba($body-color, .035); }
+}
+
+// Enterprise: the home menu has its own wallpaper.
+.o_skp_boot.o_home_menu_background {
+    .o_skp_boot_navbar, .o_skp_boot_page { background: none; }
 }
 
 .o_skp_boot_row {

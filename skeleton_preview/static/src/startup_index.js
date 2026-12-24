@@ -31,7 +31,7 @@ export class StartupIndex {
 
     /**
      * @param {string} key silhouette of the screen, in the layout store
-     * @param {{ width: number, navHeight: number, nav: import("./core/layout").Layout }} info
+     * @param {{ width: number, navHeight: number, nav: import("./core/layout").Layout, home: boolean }} info
      */
     remember(key, info) {
         const paths = new Set([normalize(location.pathname)]);
