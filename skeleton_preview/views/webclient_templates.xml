@@ -16,11 +16,6 @@
                 <div class="o_skp_boot_panel">
                     <span/><span/><span/>
                 </div>
-                <div class="o_skp_boot_body">
-                    <div t-foreach="range(24)" t-as="row" class="o_skp_boot_row">
-                        <span/><span/><span/><span/><span/>
-                    </div>
-                </div>
             </div>
             <!-- Known page: paint its own silhouette instead. See
                  startup_index.js for the data. -->
@@ -31,7 +26,7 @@
                         const name = "skeleton_preview." + (odoo.__session_info__.db || "");
                         const read = (key) => {
                             const raw = JSON.parse(localStorage.getItem(key));
-                            return raw && raw.v === 2 ? new Map(raw.e) : new Map();
+                            return raw && raw.v === 3 ? new Map(raw.e) : new Map();
                         };
                         const path = location.pathname.replace(/\/\d+(?=\/|$)/g, "/#");
                         const page = read(name + ".startup").get(path);
@@ -39,7 +34,7 @@
                         if (localStorage.getItem("skeleton_preview.disabled")) {
                             boot.remove();
                         } else if (entry && Math.abs(page.width / window.innerWidth - 1) < 0.1) {
-                            const kinds = ["surface", "line", "fill", "circle", "outline", "tint", "base"];
+                            const kinds = ["surface", "line", "fill", "circle", "outline", "tint", "base", "accent", "text"];
                             const zone = (className, blocks) => {
                                 const el = document.createElement("div");
                                 el.className = className;
@@ -49,6 +44,14 @@
                                     block.className = "o_skp_block o_skp_" + kinds[k];
                                     block.style.cssText = "left:" + x / 100 + "%;width:" + w / 100 +
                                         "%;top:" + (y + (h - height) / 2) + "px;height:" + height + "px";
+                                    if (k === 8) {
+                                        block.textContent = color;
+                                        block.style.fontSize = (r % 100) + "px";
+                                        block.style.lineHeight = height + "px";
+                                        block.style.fontWeight = r > 100 ? 500 : 400;
+                                        el.append(block);
+                                        continue;
+                                    }
                                     if (r) {
                                         block.style.borderRadius = r + "px";
                                     }

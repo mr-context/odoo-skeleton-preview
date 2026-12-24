@@ -8,8 +8,10 @@ page. Free and open source: **anyone can install it, use it and modify it**.
 ![A kanban view: preview on the left, real page on the right](docs/images/kanban.png)
 ![A list view: preview on the left, real page on the right](docs/images/list.png)
 
-- Works with every view and every module, without any configuration: it learns
-  the shape of each screen the first time you visit it.
+- Announces the real screen from the first visit: its title, columns, cards, fields
+  and tabs are read from the description of the view, only the values are grey.
+- Works with every view and every module, without any configuration: from the
+  second visit on, the preview is the exact shape and colours of the screen.
 - Purely cosmetic: depends on `web` only, patches nothing, sends nothing.
 - Loads the action of a menu when you hover it, so that it opens faster.
 - Supports right-to-left languages, mobile and `prefers-reduced-motion`.
@@ -59,12 +61,16 @@ There is nothing to build: the compiled files are included.
    immediate when changing menus (Odoo empties the screen), and appears after
    180 ms otherwise. When the header is ready before the data, it stays on the
    empty part only.
-3. **Learning**: once a screen is stable, its rectangles and vivid colours are
+3. **First visit**: Odoo receives the description of all the views of an action
+   before any data. It is read when it goes by, without any additional request,
+   and drawn with its real labels. Lists fade out: the number of records is not
+   known yet. Charts and custom views only get a frame.
+4. **Learning**: once a screen is stable, its rectangles and vivid colours are
    measured, about 6 ms at a time, and kept in the browser (`localStorage`, 40
-   screens). No text and no value is stored.
-4. **Menus**: hovering a menu loads its action in advance (Odoo 19 over HTTPS or
+   screens). Labels of the interface are kept too, never the data.
+5. **Menus**: hovering a menu loads its action in advance (Odoo 19 over HTTPS or
    on localhost).
-5. **Filters and pages**: the current data stays visible, dimmed after 300 ms.
+6. **Filters and pages**: the current data stays visible, dimmed after 300 ms.
 
 A preview is always removed on error, and after 15 seconds at most.
 

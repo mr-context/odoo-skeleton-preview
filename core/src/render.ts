@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Kind, X_SCALE, type Layout, type Palette } from "./layout";
+import { BOLD, Kind, X_SCALE, type Layout, type Palette } from "./layout";
 
 /** Share of a text line box that is actually painted. */
 const LINE_FILL = 0.55;
@@ -40,6 +40,9 @@ svg { display: block; fill: var(--skp-text); }
 .vivid { fill-opacity: .45; }
 .zone { fill-opacity: .75; }
 .k${Kind.Accent} { fill: var(--skp-accent); fill-opacity: .4; }
+/* How many records there are is not known yet. */
+.fading svg { mask-image: linear-gradient(#000 30%, transparent 92%); }
+text { fill-opacity: .7; text-anchor: middle; }
 @keyframes appear { from { opacity: 0; } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -54,6 +57,9 @@ export interface Area {
     width: number;
     height: number;
 }
+
+const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => ESCAPES[c]!);
 
 const f = (n: number): number => Math.round(n * 10) / 10;
 
@@ -84,6 +90,17 @@ export function toSvg(layout: Layout, width: number, height: number): string {
     };
     for (const [kind, bx, by, bw, bh, radius, color] of layout) {
         if (by > height) {
+            continue;
+        }
+        if (typeof color === "string") {
+            flush();
+            current = "";
+            const bold = radius >= BOLD;
+            const size = bold ? radius - BOLD : radius;
+            // Centred on its box: right in both writing directions.
+            svg +=
+                `<text x="${f((bx + bw / 2) * scale)}" y="${f(by + bh / 2 + size * 0.35)}" ` +
+                `font-size="${size}"${bold ? ' font-weight="500"' : ""}>${escape(color)}</text>`;
             continue;
         }
         const attributes =
@@ -128,9 +145,10 @@ export class Stage {
     }
 
     /** Displays a preview and returns the function that removes it. */
-    show(layout: Layout, area: Area, instant = false): (animate: boolean) => void {
+    show(layout: Layout, area: Area, instant = false, fading = false): (animate: boolean) => void {
         const layer = document.createElement("div");
         layer.className = instant ? "o_skp_layer instant" : "o_skp_layer";
+        layer.classList.toggle("fading", fading);
         layer.style.cssText =
             `left:${area.left}px;top:${area.top}px;` +
             `width:${area.width}px;height:${area.height}px`;
@@ -148,6 +166,15 @@ export class Stage {
                 layer.remove();
             }
         };
+    }
+
+    /** Draws something more accurate in the preview being displayed. */
+    redraw(layout: Layout, fading = false): void {
+        const svg = this.current?.layer.querySelector("svg");
+        if (this.current && svg) {
+            this.current.layer.classList.toggle("fading", fading);
+            svg.outerHTML = toSvg(layout, this.current.area.width, this.current.area.height);
+        }
     }
 
     /** Keeps the preview over `zone` only; the rest of the page can be used. */

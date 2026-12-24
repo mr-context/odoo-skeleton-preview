@@ -1,13 +1,16 @@
 /** @odoo-module **/
-import { Kind } from "./layout";
+import { Kind, MAX_LABEL } from "./layout";
 /** To increase whenever stored silhouettes must be measured again. */
-export const FORMAT = 2;
+export const FORMAT = 3;
 function isBlock(value) {
     return (Array.isArray(value) &&
         (value.length === 6 || value.length === 7) &&
-        value.every((n) => Number.isFinite(n)) &&
-        value[0] >= Kind.Surface &&
-        value[0] <= Kind.Base);
+        value.slice(0, 6).every((n) => Number.isFinite(n)) &&
+        (value[0] === Kind.Text
+            ? typeof value[6] === "string" && value[6].length <= MAX_LABEL
+            : value[0] >= Kind.Surface &&
+                value[0] <= Kind.Base &&
+                (value.length === 6 || Number.isFinite(value[6]))));
 }
 /**
  * Remembers silhouettes across page loads.
