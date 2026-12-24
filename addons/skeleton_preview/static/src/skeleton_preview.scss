@@ -1,0 +1,179 @@
+// Odoo's own variables are used, so the dark bundle recompiles this file with
+// the dark palette and nothing has to be done for themes.
+$skp-fill: rgba($body-color, .11);
+$skp-line: rgba($body-color, .1);
+$skp-shine: rgba($o-view-background-color, .55);
+
+@keyframes o_skp_shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+}
+
+@keyframes o_skp_appear {
+    from { opacity: 0; }
+}
+
+@keyframes o_skp_expire {
+    to { visibility: hidden; }
+}
+
+@keyframes o_skp_progress {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(350%); }
+}
+
+// The previews are drawn in a shadow root (core/render), only the colours come
+// from here.
+.o_skp_host {
+    --skp-surface: #{$o-view-background-color};
+    --skp-base: #{$o-webclient-background-color};
+    --skp-text: #{$body-color};
+    position: fixed;
+    inset: 0;
+    // Above the views, below dropdowns and dialogs.
+    z-index: 900;
+    contain: strict;
+    pointer-events: none;
+}
+
+// ---------------------------------------------------------------- Startup
+
+.o_skp_boot {
+    position: fixed;
+    inset: 0;
+    z-index: 899;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-color: $o-view-background-color;
+    // Never stuck, even if no script runs.
+    animation: o_skp_expire 0s 30s forwards;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, transparent 30%, $skp-shine 50%, transparent 70%);
+        animation: o_skp_shimmer 1.6s ease-in-out infinite;
+        will-change: transform;
+    }
+
+    span {
+        flex: 0 0 auto;
+        height: 10px;
+        border-radius: 4px;
+        background-color: $skp-fill;
+    }
+}
+
+.o_skp_boot_navbar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex: 0 0 $o-navbar-height;
+    padding: 0 16px;
+    background-color: $o-navbar-background;
+
+    span {
+        width: 72px;
+        background-color: rgba(255, 255, 255, .25);
+        &:first-child { width: 20px; height: 20px; }
+    }
+}
+
+.o_skp_boot_panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 60px;
+    padding: 0 16px;
+    border-bottom: 1px solid $skp-line;
+
+    span {
+        width: 18%;
+        height: 14px;
+        &:nth-child(2) { width: 30%; height: 30px; }
+    }
+}
+
+// Silhouette of a known page.
+.o_skp_known {
+    position: relative;
+    .o_skp_block:not(.o_skp_line):not(.o_skp_fill):not(.o_skp_circle) { display: none; }
+    .o_skp_block { background-color: rgba(255, 255, 255, .25); }
+}
+.o_skp_boot_page {
+    position: relative;
+    flex: 1 1 auto;
+    overflow: hidden;
+    background-color: $o-webclient-background-color;
+}
+.o_skp_block {
+    position: absolute;
+    box-sizing: border-box;
+    &.o_skp_line { border-radius: 4px; }
+    &.o_skp_circle { border-radius: 50%; }
+    &.o_skp_outline { border: 1px solid $skp-line; }
+    &.o_skp_surface { background-color: $o-view-background-color; }
+    &.o_skp_base { background-color: $o-webclient-background-color; }
+}
+.o_skp_boot_page .o_skp_block {
+    &.o_skp_line, &.o_skp_fill, &.o_skp_circle { background-color: $skp-fill; }
+    &.o_skp_tint { background-color: rgba($body-color, .035); }
+}
+
+.o_skp_boot_row {
+    display: flex;
+    align-items: center;
+    gap: 4%;
+    height: 38px;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba($body-color, .04);
+
+    span {
+        width: 16%;
+        &:nth-child(1) { width: 14px; height: 14px; }
+        &:nth-child(3) { width: 22%; }
+        &:nth-child(5) { width: 10%; }
+    }
+    &:nth-child(3n) span:nth-child(2) { width: 12%; }
+    &:nth-child(4n) span:nth-child(3) { width: 17%; }
+}
+
+// ------------------------------------------ Refresh of the displayed data
+
+.o_skp_refresh {
+    position: fixed;
+    z-index: 900;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    animation: o_skp_appear .15s ease-out;
+
+    &::after {
+        content: "";
+        display: block;
+        width: 30%;
+        height: 100%;
+        background-color: $o-action;
+        animation: o_skp_progress 1.1s ease-in-out infinite;
+    }
+}
+
+.o_skp_refreshing .o_action_manager .o_content {
+    opacity: .6;
+    transition: opacity .15s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_skp_refresh { animation: none; }
+    .o_skp_boot::after { display: none; }
+    .o_skp_refresh::after {
+        width: 100%;
+        animation: none;
+    }
+}
+
+@media print {
+    .o_skp_host, .o_skp_boot, .o_skp_refresh { display: none; }
+}

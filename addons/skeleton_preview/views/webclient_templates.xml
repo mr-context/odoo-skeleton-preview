@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Displayed until the web client has started. Pure markup: it needs no
+         script to appear, and its CSS hides it if the client never starts. -->
+    <template id="webclient_bootstrap" inherit_id="web.webclient_bootstrap" name="Skeleton Preview: startup">
+        <!-- The script is in the <head>: unless deferred, the browser cannot
+             paint the body before it is downloaded and executed. -->
+        <xpath expr="//t[@t-call-assets='web.assets_web'][not(@t-js='false')]" position="attributes">
+            <attribute name="defer_load">True</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='body_classname']" position="after">
+            <div id="o_skp_boot" class="o_skp_boot" aria-hidden="true">
+                <div class="o_skp_boot_navbar">
+                    <span/><span/><span/><span/>
+                </div>
+                <div class="o_skp_boot_panel">
+                    <span/><span/><span/>
+                </div>
+                <div class="o_skp_boot_body">
+                    <div t-foreach="range(24)" t-as="row" class="o_skp_boot_row">
+                        <span/><span/><span/><span/><span/>
+                    </div>
+                </div>
+            </div>
+            <!-- Known page: paint its own silhouette instead. See
+                 startup_index.js for the data. -->
+            <script type="text/javascript"><![CDATA[
+                {
+                    try {
+                        const boot = document.getElementById("o_skp_boot");
+                        const name = "skeleton_preview." + (odoo.__session_info__.db || "");
+                        const read = (key) => {
+                            const raw = JSON.parse(localStorage.getItem(key));
+                            return raw && raw.v === 2 ? new Map(raw.e) : new Map();
+                        };
+                        const path = location.pathname.replace(/\/\d+(?=\/|$)/g, "/#");
+                        const page = read(name + ".startup").get(path);
+                        const entry = page && read(name).get(page.key);
+                        if (localStorage.getItem("skeleton_preview.disabled")) {
+                            boot.remove();
+                        } else if (entry && Math.abs(page.width / window.innerWidth - 1) < 0.1) {
+                            const kinds = ["surface", "line", "fill", "circle", "outline", "tint", "base"];
+                            const zone = (className, blocks) => {
+                                const el = document.createElement("div");
+                                el.className = className;
+                                for (const [k, x, y, w, h, r, color] of blocks) {
+                                    const block = document.createElement("div");
+                                    const height = k === 1 ? Math.max(6, h * 0.55) : h;
+                                    block.className = "o_skp_block o_skp_" + kinds[k];
+                                    block.style.cssText = "left:" + x / 100 + "%;width:" + w / 100 +
+                                        "%;top:" + (y + (h - height) / 2) + "px;height:" + height + "px";
+                                    if (r) {
+                                        block.style.borderRadius = r + "px";
+                                    }
+                                    if (color !== undefined) {
+                                        block.style.backgroundColor = "#" + color.toString(16).padStart(6, "0") + "50";
+                                    }
+                                    el.append(block);
+                                }
+                                return el;
+                            };
+                            const nav = zone("o_skp_boot_navbar o_skp_known", page.nav);
+                            nav.style.flexBasis = page.navHeight + "px";
+                            boot.replaceChildren(nav, zone("o_skp_boot_page", entry.l));
+                        }
+                    } catch {
+                        // Keep the generic preview.
+                    }
+                }
+            ]]></script>
+        </xpath>
+    </template>
+</odoo>

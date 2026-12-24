@@ -1,0 +1,11 @@
+{
+  "name": "skeleton-preview-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json --outDir .test-build  && node --test"
+  },
+  "devDependencies": { "typescript": "^5.9.0" }
+}
