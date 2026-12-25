@@ -157,7 +157,63 @@ $skp-shine: rgba($o-view-background-color, .55);
     transition: opacity .15s ease-out;
 }
 
+// ------------------------------------------------ Previous / next record
+
+@keyframes o_skp_pulse {
+    50% { opacity: .5; }
+}
+
+// Without any weight: the elements that Odoo places by itself stay there.
+:where(.o_skp_record_change) :where(.o_last_breadcrumb_item, .o_stat_value, .o_data_cell, .o_list_number, .o_field_widget) {
+    position: relative;
+}
+
+.o_skp_record_change {
+    .o_form_renderer { pointer-events: none; }
+
+    .o_last_breadcrumb_item,
+    .o_stat_value,
+    .o_form_renderer .o_data_cell,
+    .o_form_renderer .o_list_footer .o_list_number,
+    .o_form_renderer .o_field_widget:not(.o_field_statusbar):not(:has(.o_field_widget, .o_list_renderer, .o_kanban_renderer)) {
+        &, * {
+            color: transparent !important;
+            background: none !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+        ::placeholder { color: transparent !important; }
+        img, svg, video, iframe, input[type="checkbox"], input[type="radio"] { opacity: 0; }
+
+        // As many grey lines as there were lines of text.
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline: 4px 25%;
+            min-width: 16px;
+            background: linear-gradient(transparent 24%, $skp-fill 24% 76%, transparent 76%) 0 0 / 100% 1.5em no-repeat round;
+            animation: o_skp_pulse 1.4s ease-in-out infinite;
+        }
+    }
+
+    .o_form_renderer {
+        .o_data_cell::after { inset-block: .5rem auto; height: 1.5em; }
+        .o_list_number::after { inset-inline: 40% 4px; }
+        .o_field_image::after { inset: 0 !important; background: $skp-fill !important; border-radius: 4px; }
+
+        // One shape per cell, and none where there is no value to wait for.
+        .o_data_cell .o_field_widget::after,
+        .o_stat_value .o_field_widget::after,
+        .o_handle_cell::after { content: none !important; }
+
+        .o_field_statusbar, .o_statusbar_buttons, .o_kanban_renderer { opacity: .4; }
+    }
+    .o-mail-Form-chatter { opacity: .4; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .o_skp_record_change *::after { animation: none !important; }
     .o_skp_refresh { animation: none; }
     .o_skp_boot::after { display: none; }
     .o_skp_refresh::after {

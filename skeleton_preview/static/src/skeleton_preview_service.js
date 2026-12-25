@@ -11,6 +11,7 @@ import { PreviewSession } from "./core/session";
 import { LayoutStore } from "./core/store";
 import { drawFrame } from "./core/templates";
 import { MenuAnticipation } from "./menu_anticipation";
+import { RecordChange } from "./record_change";
 import { RefreshIndicator } from "./refresh_indicator";
 import { StartupIndex } from "./startup_index";
 import { ViewDescriptions } from "./view_descriptions";
@@ -119,6 +120,7 @@ function start(env) {
     document.body.appendChild(host);
     const stage = new Stage(host);
     const refresh = new RefreshIndicator();
+    const recordChange = new RecordChange();
     const history = [];
     const pendingRpcs = new Set();
     let lastResponse = 0;
@@ -387,6 +389,7 @@ function start(env) {
         clearTimeout(captureTimer);
         stopWaiting();
         refresh.reset();
+        recordChange.reset();
         learnNow();
         if (!info?.Component) {
             preview.cancel();
@@ -449,13 +452,14 @@ function start(env) {
             pendingRpcs.add(detail.data?.id);
         }
         anticipation.onRequest(detail);
-        if (!preview.active) {
+        if (!recordChange.onRequest(detail, current?.model) && !preview.active) {
             refresh.onRequest(detail);
         }
     });
 
     const onResponse = guarded(({ detail }) => {
         refresh.onResponse(detail);
+        recordChange.onResponse(detail);
         anticipation.onResponse(detail);
         if (pendingRpcs.delete(detail.data?.id)) {
             lastResponse = performance.now();
