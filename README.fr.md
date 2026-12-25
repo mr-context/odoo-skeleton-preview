@@ -13,6 +13,7 @@ l'utiliser et le modifier**.
 - Fonctionne avec toutes les vues et tous les modules, sans réglage : dès la
   deuxième visite, l'aperçu reprend la forme et les couleurs exactes de l'écran.
 - Purement cosmétique : dépend seulement de `web`, ne modifie rien, n'envoie rien.
+- D'une fiche à la suivante, garde le formulaire et ne grise que ses valeurs.
 - Charge l'action d'un menu dès son survol, pour l'ouvrir plus vite.
 - Gère les langues de droite à gauche, le mobile et `prefers-reduced-motion`.
 

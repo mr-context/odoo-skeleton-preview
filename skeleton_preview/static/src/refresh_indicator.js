@@ -52,7 +52,8 @@ export class RefreshIndicator {
     }
 
     show() {
-        const content = document.querySelector(".o_action_manager .o_content");
+        const contents = document.querySelectorAll(".o_action_manager .o_content");
+        const content = [...contents].find((el) => el.offsetParent);
         if (!content || document.body.classList.contains("modal-open")) {
             return;
         }

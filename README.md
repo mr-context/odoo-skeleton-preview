@@ -13,6 +13,7 @@ page. Free and open source: **anyone can install it, use it and modify it**.
 - Works with every view and every module, without any configuration: from the
   second visit on, the preview is the exact shape and colours of the screen.
 - Purely cosmetic: depends on `web` only, patches nothing, sends nothing.
+- From one record to the next, keeps the form and turns only its values grey.
 - Loads the action of a menu when you hover it, so that it opens faster.
 - Supports right-to-left languages, mobile and `prefers-reduced-motion`.
 
@@ -71,6 +72,8 @@ There is nothing to build: the compiled files are included.
 5. **Menus**: hovering a menu loads its action in advance (Odoo 19 over HTTPS or
    on localhost).
 6. **Filters and pages**: the current data stays visible, dimmed after 300 ms.
+7. **Previous and next record**: the form and its labels stay, only the values turn
+   grey (after 120 ms) until the new ones are there.
 
 A preview is always removed on error, and after 15 seconds at most.
 
